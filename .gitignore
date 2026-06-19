@@ -1,0 +1,7 @@
+node_modules/
+dist/
+fighters-placar/
+fighters-placar.zip
+.env
+.env.local
+.env.*.local

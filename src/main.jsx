@@ -168,13 +168,40 @@ function usePersistentState() {
         }
       )
       .subscribe((status) => {
-        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-          setConnectionStatus('error');
+        if (status === 'SUBSCRIBED') {
+          setConnectionStatus('online');
         }
       });
 
+    const polling = window.setInterval(async () => {
+      const { data: row, error } = await supabase
+        .from('scoreboards')
+        .select('data')
+        .eq('id', SCOREBOARD_ID)
+        .maybeSingle();
+
+      if (error) {
+        setConnectionStatus('error');
+        return;
+      }
+
+      if (row?.data) {
+        const remoteData = normalizeData(row.data);
+        const serialized = JSON.stringify(remoteData);
+        if (
+          serialized !== JSON.stringify(dataRef.current)
+          && serialized !== lastRemoteDataRef.current
+        ) {
+          lastRemoteDataRef.current = serialized;
+          setData(remoteData);
+        }
+      }
+      setConnectionStatus((current) => current === 'saving' ? current : 'online');
+    }, 1500);
+
     return () => {
       active = false;
+      window.clearInterval(polling);
       supabase.removeChannel(channel);
     };
   }, []);
